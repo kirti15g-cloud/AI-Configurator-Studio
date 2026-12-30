@@ -1,0 +1,1469 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Configurator Studio</title>
+
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; color: #222; overflow: hidden; }
+    #toolbar {
+      height: 60px; background: #fff; border-bottom: 1px solid #ddd;
+      display: flex; align-items: center; gap: 14px; padding: 0 18px;
+      flex-wrap: wrap;
+    }
+    #workspace { display: flex; width: 100vw; height: calc(100vh - 60px); }
+    #viewer { flex: 1; min-width: 0; height: 100%; background: #fff; }
+    #settings {
+      width: 340px; flex: 0 0 340px; background: #fff;
+      border-left: 1px solid #ddd; padding: 18px 16px; overflow-y: auto;
+    }
+    #settings h2 { font-size: 17px; margin: 0 0 18px; }
+    .section { border: 1px solid #e2e2e2; border-radius: 9px; margin-bottom: 13px; overflow: hidden; }
+    .section-title { background: #f7f7f7; padding: 11px 12px; font-weight: 700; font-size: 13px; }
+    .section-content { padding: 12px; }
+    .setting { margin-bottom: 16px; }
+    .setting:last-child { margin-bottom: 0; }
+    .setting label, .setting-title { display: block; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+    .hint { display: block; color: #777; font-size: 11px; line-height: 1.4; margin-top: 5px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; margin: 9px 0; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; }
+    .range-heading { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .range-heading output { font-size: 11px; color: #555; }
+    .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .limits label { font-size: 11px; color: #555; }
+    .limits input { width: 100%; padding: 7px 8px; border: 1px solid #ccc; border-radius: 5px; margin-top: 4px; }
+    button, input[type="file"] { padding: 9px 13px; border: 1px solid #ccc; border-radius: 5px; background: white; cursor: pointer; }
+    button:hover { background: #f5f5f5; }
+    #status { color: #666; font-size: 13px; }
+    .disabled-setting { opacity: .45; }
+    .hdri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hdri-card {
+      padding: 5px; border: 1px solid #d5d5d5; border-radius: 7px;
+      background: #fff; text-align: left; min-width: 0;
+    }
+    .hdri-card.selected { border: 2px solid #2563eb; padding: 4px; background: #f4f8ff; }
+    .hdri-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: #eee; }
+    .hdri-card span { display: block; font-size: 11px; margin: 5px 2px 2px; }
+    #hdriStatus { margin-top: 8px; }
+    .settings-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: -4px 0 14px; position: sticky; top: -18px; z-index: 5; background: #fff; padding: 8px 0; }
+    .settings-tab { padding: 9px 5px; font-size: 12px; border: 1px solid #d8d8d8; border-radius: 6px; background: #f7f7f7; }
+    .settings-tab.active { color: #174ea6; border-color: #2563eb; background: #edf4ff; font-weight: 700; }
+    .settings-pane { display: none; }
+    .settings-pane.active { display: block; }
+    #eyedropperButton.active { color: #174ea6; border-color: #2563eb; background: #edf4ff; font-weight: 700; }
+    #pickStatus { display:block; margin-top:7px; }
+    .material-select, .material-control, .material-select select, .material-control input[type="number"], .material-control input[type="text"] {
+      width: 100%;
+    }
+    .material-select select, .material-control input[type="number"] {
+      padding: 8px; border: 1px solid #ccc; border-radius: 5px; background: #fff;
+    }
+    .material-control input[type="color"] { width: 100%; height: 36px; border: 1px solid #ccc; border-radius: 5px; }
+    .material-control input[type="file"] { width: 100%; padding: 7px; font-size: 11px; }
+    .material-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .material-actions button { flex: 1; min-width: 90px; font-size: 11px; padding: 8px; }
+    .material-note { font-size: 11px; color: #777; line-height: 1.45; margin-top: 7px; }
+    .material-control .range-heading { margin-bottom: 5px; }
+    .material-number {
+      width: 72px; min-width: 72px; padding: 4px 5px;
+      border: 1px solid #c9c9c9; border-radius: 5px;
+      font-size: 12px; text-align: right; background: #fff; color: #222;
+    }
+    .material-control .range-heading { flex-wrap: wrap; }
+    .material-control { margin-bottom: 13px; }
+    @media (max-width: 850px) {
+      #workspace { flex-direction: column; overflow: auto; }
+      #viewer { flex: 1 0 55vh; }
+      #settings { width: 100%; flex: 0 0 auto; border-left: 0; border-top: 1px solid #ddd; }
+      body { overflow: auto; }
+      #workspace { height: auto; min-height: calc(100vh - 60px); }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+
+  <div id="toolbar">
+    <strong>AI Configurator Studio</strong>
+    <input type="file" id="modelInput" accept=".glb,.gltf" />
+    <button id="resetCamera">Reset View</button>
+    <span id="status">Upload a GLB model to begin</span>
+    <span style="margin-left:auto;font-size:11px;color:#777;">High-quality texture filtering enabled</span>
+  </div>
+
+  <div id="workspace">
+    <div id="viewer"></div>
+
+    <aside id="settings">
+      <h2>⚙ 3D Settings</h2>
+      <div class="settings-tabs" role="tablist" aria-label="3D settings categories">
+        <button type="button" class="settings-tab active" data-pane="cameraPane">Camera</button>
+        <button type="button" class="settings-tab" data-pane="lightPane">Light</button>
+        <button type="button" class="settings-tab" data-pane="materialsPane">Materials</button>
+      </div>
+
+      <div class="settings-pane active" id="cameraPane">
+      <section class="section">
+        <div class="section-title">Viewport / Navigation</div>
+        <div class="section-content">
+          <div class="toggle-row">
+            <span>Enable Viewport Navigation</span>
+            <input type="checkbox" id="navigationEnabled" checked />
+          </div>
+          <span class="hint">Turn off to prevent all mouse navigation in the viewer.</span>
+          <div class="toggle-row">
+            <span>Enable Pan</span>
+            <input type="checkbox" id="panEnabled" checked />
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Camera Orbit</div>
+        <div class="section-content">
+          <div class="toggle-row">
+            <span>Horizontal Rotation (Left / Right)</span>
+            <input type="checkbox" id="horizontalOrbit" checked />
+          </div>
+          <div class="setting">
+            <div class="setting-title">Horizontal Rotation Limits</div>
+            <div class="limits">
+              <label>Minimum (°)<input type="number" id="horizontalMin" value="-180" min="-360" max="360" /></label>
+              <label>Maximum (°)<input type="number" id="horizontalMax" value="180" min="-360" max="360" /></label>
+            </div>
+            <span class="hint">Example: -90° to 90° restricts the camera to the front half of the model.</span>
+          </div>
+
+          <div class="toggle-row">
+            <span>Vertical Rotation (Up / Down)</span>
+            <input type="checkbox" id="verticalOrbit" checked />
+          </div>
+          <div class="setting">
+            <div class="setting-title">Vertical Rotation Limits</div>
+            <div class="limits">
+              <label>Minimum (°)<input type="number" id="verticalMin" value="5" min="1" max="179" /></label>
+              <label>Maximum (°)<input type="number" id="verticalMax" value="175" min="1" max="179" /></label>
+            </div>
+            <span class="hint">0° is directly above; 90° is level with the target; 180° is below.</span>
+          </div>
+
+          <div class="setting">
+            <div class="range-heading">
+              <label for="rotationSpeed">Rotation Speed</label>
+              <output id="rotationSpeedValue">1.0×</output>
+            </div>
+            <input type="range" id="rotationSpeed" min="0.2" max="2" step="0.1" value="1" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Zoom</div>
+        <div class="section-content">
+          <div class="toggle-row">
+            <span>Enable Zoom (In / Out)</span>
+            <input type="checkbox" id="zoomEnabled" checked />
+          </div>
+          <div class="toggle-row">
+            <span>Lock Zoom (Fixed Distance)</span>
+            <input type="checkbox" id="zoomLocked" />
+          </div>
+          <div class="setting" id="zoomLimitsSetting">
+            <div class="setting-title">Zoom Distance Limits</div>
+            <div class="limits">
+              <label>Minimum<input type="number" id="zoomMin" value="0.5" min="0.01" step="0.1" /></label>
+              <label>Maximum<input type="number" id="zoomMax" value="20" min="0.02" step="0.1" /></label>
+            </div>
+            <span class="hint">Smaller minimum = closer zoom. Larger maximum = farther zoom.</span>
+          </div>
+        </div>
+      </section>
+
+      </div>
+      <div class="settings-pane" id="lightPane">
+      <section class="section">
+        <div class="section-title">HDRI Environment Lighting</div>
+        <div class="section-content">
+          <div class="setting">
+            <label>Choose Studio Environment</label>
+            <div class="hdri-grid">
+              <button type="button" class="hdri-card selected" data-hdri="studio_small_09">
+                <img src="https://cdn.polyhaven.com/asset_img/thumbs/studio_small_09.png?width=371&height=278" alt="Studio Small 09 HDRI preview" />
+                <span>Soft Product Studio</span>
+              </button>
+              <button type="button" class="hdri-card" data-hdri="studio_small_01">
+                <img src="https://cdn.polyhaven.com/asset_img/thumbs/studio_small_01.png?width=371&height=278" alt="Studio Small 01 HDRI preview" />
+                <span>Bright Studio</span>
+              </button>
+              <button type="button" class="hdri-card" data-hdri="studio_small_02">
+                <img src="https://cdn.polyhaven.com/asset_img/thumbs/studio_small_02.png?width=371&height=278" alt="Studio Small 02 HDRI preview" />
+                <span>Contrast Studio</span>
+              </button>
+            </div>
+            <span class="hint">Select a preview to load its HDRI lighting and reflections. Preview images and HDRI files are served by Poly Haven (CC0 assets).</span>
+          </div>
+          <div class="setting">
+            <div class="range-heading">
+              <label for="hdriIntensity">HDRI Intensity</label>
+              <output id="hdriIntensityValue">1.0</output>
+            </div>
+            <input type="range" id="hdriIntensity" min="0" max="3" step="0.05" value="1" />
+          </div>
+          <div class="setting">
+            <div class="range-heading">
+              <label for="hdriRotation">HDRI Rotation</label>
+              <output id="hdriRotationValue">0°</output>
+            </div>
+            <input type="range" id="hdriRotation" min="0" max="360" step="1" value="0" />
+            <span class="hint">Rotate the studio reflection and light direction around the product.</span>
+          </div>
+          <div id="hdriStatus" class="hint">Loading default studio environment…</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Studio Lighting</div>
+        <div class="section-content">
+          <div class="setting">
+            <div class="range-heading">
+              <label for="ambientIntensity">Ambient / Fill Environment</label>
+              <output id="ambientIntensityValue">0.4</output>
+            </div>
+            <input type="range" id="ambientIntensity" min="0" max="4" step="0.1" value="0.35" />
+          </div>
+          <div class="setting">
+            <div class="range-heading">
+              <label for="keyIntensity">Key Light</label>
+              <output id="keyIntensityValue">0.5</output>
+            </div>
+            <input type="range" id="keyIntensity" min="0" max="8" step="0.1" value="0.5" />
+          </div>
+          <div class="setting">
+            <div class="range-heading">
+              <label for="fillIntensity">Fill Light</label>
+              <output id="fillIntensityValue">0.3</output>
+            </div>
+            <input type="range" id="fillIntensity" min="0" max="6" step="0.1" value="0.25" />
+          </div>
+          <div class="setting">
+            <div class="range-heading">
+              <label for="exposure">Exposure</label>
+              <output id="exposureValue">1.0</output>
+            </div>
+            <input type="range" id="exposure" min="0.3" max="2.5" step="0.05" value="1" />
+          </div>
+          <div class="setting">
+            <label for="backgroundColor">Studio Background</label>
+            <input type="color" id="backgroundColor" value="#ffffff" />
+          </div>
+          <div class="setting">
+            <div class="toggle-row">
+              <span>Enable Floor / Contact Shadows</span>
+              <input type="checkbox" id="shadowsEnabled" checked />
+            </div>
+            <div class="range-heading">
+              <label for="shadowSoftness">Shadow Softness</label>
+              <output id="shadowSoftnessValue">8</output>
+            </div>
+            <input type="range" id="shadowSoftness" min="2" max="20" step="1" value="8" />
+            <div class="range-heading">
+              <label for="shadowOpacity">Shadow Strength</label>
+              <output id="shadowOpacityValue">0.25</output>
+            </div>
+            <input type="range" id="shadowOpacity" min="0.05" max="0.8" step="0.05" value="0.25" />
+
+            <div class="setting" style="margin-top:14px;">
+              <div class="range-heading">
+                <label for="shadowDirection">Shadow Direction</label>
+                <output id="shadowDirectionValue">45°</output>
+              </div>
+              <input type="range" id="shadowDirection" min="0" max="360" step="1" value="45" />
+              <span class="hint">Rotate the light around the product to change the direction the shadow falls.</span>
+            </div>
+
+            <div class="setting">
+              <div class="range-heading">
+                <label for="shadowElevation">Light Elevation</label>
+                <output id="shadowElevationValue">55°</output>
+              </div>
+              <input type="range" id="shadowElevation" min="10" max="85" step="1" value="55" />
+              <span class="hint">Low angle creates longer shadows; higher angle creates shorter shadows.</span>
+            </div>
+
+            <span class="hint">All model meshes cast and receive shadows, so parts can shade one another as well as the floor. For best contact, the GLB should have accurate geometry, correctly positioned parts and no gaps between touching surfaces.</span>
+          </div>
+          <button id="resetLighting" type="button">Reset Lighting</button>
+          <span class="hint">These controls adjust the viewer lighting. HDRI studio environments and shadows can be added in a later step.</span>
+        </div>
+      </section>
+
+      </div>
+      <div class="settings-pane" id="materialsPane">
+      <section class="section">
+        <div class="section-title">Material Editor</div>
+        <div class="section-content">
+          <div class="material-control">
+            <button type="button" id="eyedropperButton">◉ Pick Material from Object</button>
+            <span class="material-note" id="pickStatus">Activate the eyedropper, then click a part of the model in the viewer.</span>
+          </div>
+          <div class="material-control">
+            <label for="materialSelect">Selected Material</label>
+            <select id="materialSelect" class="material-select" disabled>
+              <option value="">Upload a model first</option>
+            </select>
+            <span class="material-note" id="materialInfo">Materials authored by the 3D designer will be detected here. Select a material or use the eyedropper to edit it. Imported GLB texture maps are retained when editing.</span>
+          </div>
+
+          <div class="material-control">
+            <label for="materialColor">Base Color</label>
+            <input type="color" id="materialColor" value="#b7a58a" />
+            <label for="materialColorMode" style="display:block;margin-top:8px;">Colour application</label>
+            <select id="materialColorMode" class="material-select">
+              <option value="solid">Solid colour (ignore base texture)</option>
+              <option value="tint">Texture + colour tint</option>
+            </select>
+            <span class="material-note">Solid colour makes the colour picker fully visible. Your imported texture is preserved and can be restored by selecting Texture + colour tint.</span>
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialRoughness">Roughness</label><output id="materialRoughnessValue">0.65</output><input class="material-number" type="number" id="materialRoughnessManual" min="0" max="1" step="0.01" aria-label="Enter materialRoughness value" /></div>
+            <input type="range" id="materialRoughness" min="0" max="1" step="0.01" value="0.65" />
+            <span class="material-note">0 = glossy / reflective; 1 = very matte.</span>
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialMetalness">Metalness</label><output id="materialMetalnessValue">0.00</output><input class="material-number" type="number" id="materialMetalnessManual" min="0" max="1" step="0.01" aria-label="Enter materialMetalness value" /></div>
+            <input type="range" id="materialMetalness" min="0" max="1" step="0.01" value="0" />
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialReflectivity">Reflection / Reflectivity</label><output id="materialReflectivityValue">0.50</output><input class="material-number" type="number" id="materialReflectivityManual" min="0" max="1" step="0.01" aria-label="Enter materialReflectivity value" /></div>
+            <input type="range" id="materialReflectivity" min="0" max="1" step="0.01" value="0.5" />
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialSpecular">Specular Intensity</label><output id="materialSpecularValue">0.50</output><input class="material-number" type="number" id="materialSpecularManual" min="0" max="1" step="0.01" aria-label="Enter materialSpecular value" /></div>
+            <input type="range" id="materialSpecular" min="0" max="1" step="0.01" value="0.5" />
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialOpacity">Opacity</label><output id="materialOpacityValue">1.00</output><input class="material-number" type="number" id="materialOpacityManual" min="0" max="1" step="0.01" aria-label="Enter materialOpacity value" /></div>
+            <input type="range" id="materialOpacity" min="0" max="1" step="0.01" value="1" />
+          </div>
+          <div class="material-control">
+            <div class="toggle-row"><span>Enable Transparency</span><input type="checkbox" id="materialTransparent" /></div>
+            <span class="material-note">Enable for transparent materials or opacity maps.</span>
+          </div>
+          <div class="material-control">
+            <div class="range-heading"><label for="materialAlphaTest">Opacity Map Threshold</label><output id="materialAlphaTestValue">0.00</output><input class="material-number" type="number" id="materialAlphaTestManual" min="0" max="1" step="0.01" aria-label="Enter materialAlphaTest value" /></div>
+            <input type="range" id="materialAlphaTest" min="0" max="1" step="0.01" value="0" />
+            <span class="material-note">Useful for cut-out or masked textures. Keep at 0 for smooth transparency.</span>
+          </div>
+          <div class="material-control">
+            <div class="range-heading"><label for="materialGlow">Glow / Emissive Intensity</label><output id="materialGlowValue">0.00</output><input class="material-number" type="number" id="materialGlowManual" min="0" max="5" step="0.05" aria-label="Enter materialGlow value" /></div>
+            <input type="range" id="materialGlow" min="0" max="5" step="0.05" value="0" />
+          </div>
+          <div class="material-control">
+            <label for="materialEmissiveColor">Glow Colour</label>
+            <input type="color" id="materialEmissiveColor" value="#000000" />
+          </div>
+          <div class="material-control">
+            <label for="materialOpacityMap">Upload Opacity Map</label>
+            <input type="file" id="materialOpacityMap" accept="image/*" />
+            <span class="material-note">White is opaque and black is transparent. A grayscale map is recommended.</span>
+          </div>
+          <div class="material-control">
+            <div class="toggle-row">
+              <span>Render Both Sides (Double-Sided)</span>
+              <input type="checkbox" id="materialDoubleSided" />
+            </div>
+            <span class="material-note">Enable for thin or open surfaces where the back face should also be visible, such as keyboard keys, fabric panels and single-sided geometry.</span>
+          </div>
+
+          <div class="material-control">
+            <label for="materialTexture">Upload Material Image / Texture</label>
+            <input type="file" id="materialTexture" accept="image/*" />
+            <span class="material-note">Use a seamless tileable image for best results. This applies the image as the material's base-color texture.</span>
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialTilingU">UV Tiling U</label><output id="materialTilingUValue">1</output><input class="material-number" type="number" id="materialTilingUManual" min="0.1" max="20" step="0.1" aria-label="Enter materialTilingU value" /></div>
+            <input type="range" id="materialTilingU" min="0.1" max="20" step="0.1" value="1" />
+          </div>
+
+          <div class="material-control">
+            <div class="range-heading"><label for="materialTilingV">UV Tiling V</label><output id="materialTilingVValue">1</output><input class="material-number" type="number" id="materialTilingVManual" min="0.1" max="20" step="0.1" aria-label="Enter materialTilingV value" /></div>
+            <input type="range" id="materialTilingV" min="0.1" max="20" step="0.1" value="1" />
+          </div>
+
+          <div class="material-actions">
+            <button id="removeMaterialTexture" type="button">Remove Texture</button>
+            <button id="resetMaterial" type="button">Reset Material</button>
+          </div>
+          <div class="material-note" id="materialStatus">Select a material slot to begin editing.</div>
+        </div>
+      </section>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+
+    const container = document.getElementById("viewer");
+    const status = document.getElementById("status");
+
+    document.querySelectorAll(".settings-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".settings-tab").forEach((item) => item.classList.remove("active"));
+        document.querySelectorAll(".settings-pane").forEach((pane) => pane.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.pane).classList.add("active");
+      });
+    });
+
+    const navigationEnabledInput = document.getElementById("navigationEnabled");
+    const panEnabledInput = document.getElementById("panEnabled");
+    const horizontalOrbitInput = document.getElementById("horizontalOrbit");
+    const verticalOrbitInput = document.getElementById("verticalOrbit");
+    const horizontalMinInput = document.getElementById("horizontalMin");
+    const horizontalMaxInput = document.getElementById("horizontalMax");
+    const verticalMinInput = document.getElementById("verticalMin");
+    const verticalMaxInput = document.getElementById("verticalMax");
+    const rotationSpeedInput = document.getElementById("rotationSpeed");
+    const rotationSpeedValue = document.getElementById("rotationSpeedValue");
+    const zoomEnabledInput = document.getElementById("zoomEnabled");
+    const zoomLockedInput = document.getElementById("zoomLocked");
+    const zoomMinInput = document.getElementById("zoomMin");
+    const zoomMaxInput = document.getElementById("zoomMax");
+    const zoomLimitsSetting = document.getElementById("zoomLimitsSetting");
+    const ambientIntensityInput = document.getElementById("ambientIntensity");
+    const keyIntensityInput = document.getElementById("keyIntensity");
+    const fillIntensityInput = document.getElementById("fillIntensity");
+    const exposureInput = document.getElementById("exposure");
+    const backgroundColorInput = document.getElementById("backgroundColor");
+    const shadowsEnabledInput = document.getElementById("shadowsEnabled");
+    const shadowSoftnessInput = document.getElementById("shadowSoftness");
+    const shadowSoftnessValue = document.getElementById("shadowSoftnessValue");
+    const shadowOpacityInput = document.getElementById("shadowOpacity");
+    const shadowOpacityValue = document.getElementById("shadowOpacityValue");
+    const shadowDirectionInput = document.getElementById("shadowDirection");
+    const shadowDirectionValue = document.getElementById("shadowDirectionValue");
+    const shadowElevationInput = document.getElementById("shadowElevation");
+    const shadowElevationValue = document.getElementById("shadowElevationValue");
+    const hdriCards = document.querySelectorAll(".hdri-card");
+    const hdriIntensityInput = document.getElementById("hdriIntensity");
+    const hdriIntensityValue = document.getElementById("hdriIntensityValue");
+    const hdriRotationInput = document.getElementById("hdriRotation");
+    const hdriRotationValue = document.getElementById("hdriRotationValue");
+    const hdriStatus = document.getElementById("hdriStatus");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+
+    const camera = new THREE.PerspectiveCamera(
+      35,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      1000
+    );
+
+    camera.position.set(4, 3, 5);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true
+    });
+
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    // High-quality viewport rendering: sharper high-DPI output and correct
+    // colour handling for GLB colour textures.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.physicallyCorrectLights = true;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
+
+    container.appendChild(renderer.domElement);
+
+    const maxTextureAnisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    function improveTextureSampling(texture) {
+      if (!texture || !texture.isTexture) return;
+      texture.anisotropy = maxTextureAnisotropy;
+      texture.magFilter = THREE.LinearFilter;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.generateMipmaps = true;
+      texture.needsUpdate = true;
+    }
+
+    function configureModelTextureQuality(model) {
+      const colorTextureSlots = new Set(["map", "emissiveMap"]);
+      model.traverse((object) => {
+        if (!object.isMesh || !object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => {
+          if (!material) return;
+          Object.keys(material).forEach((key) => {
+            const value = material[key];
+            if (value && value.isTexture) {
+              improveTextureSampling(value);
+              if (colorTextureSlots.has(key)) value.colorSpace = THREE.SRGBColorSpace;
+            }
+          });
+        });
+      });
+    }
+
+    // HDRI-based studio illumination with low-intensity supplemental lights.
+    // Poly Haven HDRIs are CC0 assets.
+    const ambientLight = new THREE.HemisphereLight(0xffffff, 0xd8d8d8, 0.35);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    keyLight.position.set(5, 8, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(4096, 4096);
+    keyLight.shadow.blurSamples = 12;
+    keyLight.shadow.camera.near = 0.1;
+    keyLight.shadow.camera.far = 100;
+    keyLight.shadow.camera.left = -12;
+    keyLight.shadow.camera.right = 12;
+    keyLight.shadow.camera.top = 12;
+    keyLight.shadow.camera.bottom = -12;
+    keyLight.shadow.bias = -0.00008;
+    keyLight.shadow.normalBias = 0.012;
+    keyLight.shadow.radius = 6;
+    scene.add(keyLight);
+    // DirectionalLight's target must be part of the scene graph for its
+    // world-space direction and shadow camera to update reliably.
+    scene.add(keyLight.target);
+
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.25);
+    fillLight.position.set(-5, 3, -4);
+    scene.add(fillLight);
+
+    let floorShadowCatcher = null;
+
+    function createFloorShadowCatcher(model, modelSize) {
+      if (floorShadowCatcher) {
+        scene.remove(floorShadowCatcher);
+        floorShadowCatcher.geometry.dispose();
+        floorShadowCatcher.material.dispose();
+        floorShadowCatcher = null;
+      }
+
+      const floorY = -modelSize.y / 2 - Math.max(modelSize.y * 0.002, 0.005);
+      const floorSize = Math.max(modelSize.x, modelSize.z, modelSize.y) * 12;
+
+      const floorGeometry = new THREE.PlaneGeometry(floorSize, floorSize);
+      const floorMaterial = new THREE.ShadowMaterial({
+        color: 0x222222,
+        opacity: Number(shadowOpacityInput.value)
+      });
+
+      floorShadowCatcher = new THREE.Mesh(floorGeometry, floorMaterial);
+      floorShadowCatcher.rotation.x = -Math.PI / 2;
+      floorShadowCatcher.position.y = floorY;
+      floorShadowCatcher.receiveShadow = true;
+      floorShadowCatcher.name = "Studio_Floor_Shadow_Catcher";
+      scene.add(floorShadowCatcher);
+
+      // Keep the shadow camera reasonably tight around the product.
+      // A tighter frustum improves shadow detail and reduces acne/aliasing.
+      const shadowBounds = Math.max(Math.max(modelSize.x, modelSize.z) * 1.8, 2);
+      keyLight.shadow.camera.left = -shadowBounds;
+      keyLight.shadow.camera.right = shadowBounds;
+      keyLight.shadow.camera.top = shadowBounds;
+      keyLight.shadow.camera.bottom = -shadowBounds;
+      keyLight.shadow.camera.far = Math.max(floorSize * 2, 30);
+      keyLight.shadow.camera.updateProjectionMatrix();
+
+      updateShadowLightDirection(modelSize);
+      applyShadowSettings();
+    }
+
+    let activeModelSize = new THREE.Vector3(1, 1, 1);
+
+    function updateShadowLightDirection(modelSize = activeModelSize) {
+      activeModelSize.copy(modelSize);
+
+      const azimuth = THREE.MathUtils.degToRad(Number(shadowDirectionInput.value));
+      const elevation = THREE.MathUtils.degToRad(Number(shadowElevationInput.value));
+
+      const radius = Math.max(modelSize.x, modelSize.y, modelSize.z) * 2.8;
+      const horizontalRadius = Math.cos(elevation) * radius;
+
+      keyLight.position.set(
+        Math.sin(azimuth) * horizontalRadius,
+        Math.sin(elevation) * radius,
+        Math.cos(azimuth) * horizontalRadius
+      );
+
+      keyLight.target.position.set(0, 0, 0);
+      keyLight.target.updateMatrixWorld(true);
+      keyLight.updateMatrixWorld(true);
+      keyLight.shadow.needsUpdate = true;
+
+      shadowDirectionValue.textContent = shadowDirectionInput.value + "°";
+      shadowElevationValue.textContent = shadowElevationInput.value + "°";
+    }
+
+    shadowDirectionInput.addEventListener("input", () => updateShadowLightDirection());
+    shadowElevationInput.addEventListener("input", () => updateShadowLightDirection());
+
+    function applyShadowSettings() {
+      const enabled = shadowsEnabledInput.checked;
+      renderer.shadowMap.enabled = enabled;
+      keyLight.castShadow = enabled;
+
+      if (floorShadowCatcher) {
+        floorShadowCatcher.visible = enabled;
+        floorShadowCatcher.material.opacity = Number(shadowOpacityInput.value);
+      }
+
+      keyLight.shadow.radius = Number(shadowSoftnessInput.value);
+      keyLight.shadow.blurSamples = Math.max(4, Math.round(Number(shadowSoftnessInput.value) * 1.5));
+      shadowSoftnessValue.textContent = shadowSoftnessInput.value;
+      shadowOpacityValue.textContent = Number(shadowOpacityInput.value).toFixed(2);
+    }
+
+    shadowsEnabledInput.addEventListener("change", applyShadowSettings);
+    shadowSoftnessInput.addEventListener("input", applyShadowSettings);
+    shadowOpacityInput.addEventListener("input", applyShadowSettings);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+
+    const rgbeLoader = new RGBELoader();
+    let activeEnvironmentTarget = null;
+    let hdriLoadToken = 0;
+
+    const hdriFiles = {
+      studio_small_09:
+        "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr",
+      studio_small_01:
+        "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_01_2k.hdr",
+      studio_small_02:
+        "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_02_2k.hdr"
+    };
+
+    function updateHdriPresentation() {
+      scene.environmentIntensity = Number(hdriIntensityInput.value);
+      scene.environmentRotation.set(
+        0,
+        THREE.MathUtils.degToRad(Number(hdriRotationInput.value)),
+        0
+      );
+      hdriIntensityValue.textContent = Number(hdriIntensityInput.value).toFixed(2);
+      hdriRotationValue.textContent = hdriRotationInput.value + "°";
+    }
+
+    function loadHdri(name) {
+      const url = hdriFiles[name];
+      if (!url) return;
+
+      const requestToken = ++hdriLoadToken;
+      hdriStatus.textContent = "Loading HDRI environment…";
+      hdriStatus.style.color = "#777";
+
+      rgbeLoader.load(
+        url,
+        (hdrTexture) => {
+          if (requestToken !== hdriLoadToken) {
+            hdrTexture.dispose();
+            return;
+          }
+
+          const envTarget = pmremGenerator.fromEquirectangular(hdrTexture);
+          hdrTexture.dispose();
+
+          if (activeEnvironmentTarget) {
+            activeEnvironmentTarget.dispose();
+          }
+
+          activeEnvironmentTarget = envTarget;
+          scene.environment = envTarget.texture;
+          updateHdriPresentation();
+
+          hdriStatus.textContent = "HDRI loaded successfully.";
+          hdriStatus.style.color = "#16803c";
+        },
+        undefined,
+        (error) => {
+          if (requestToken !== hdriLoadToken) return;
+          console.error("HDRI loading failed:", error);
+          hdriStatus.textContent =
+            "HDRI could not load. Check your internet connection and try again.";
+          hdriStatus.style.color = "#b42318";
+        }
+      );
+    }
+
+    hdriCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        hdriCards.forEach((item) => item.classList.remove("selected"));
+        card.classList.add("selected");
+        loadHdri(card.dataset.hdri);
+      });
+    });
+
+    hdriIntensityInput.addEventListener("input", updateHdriPresentation);
+    hdriRotationInput.addEventListener("input", updateHdriPresentation);
+
+    // Load the first studio HDRI by default.
+    loadHdri("studio_small_09");
+
+    function updateLighting() {
+      ambientLight.intensity = Number(ambientIntensityInput.value);
+      keyLight.intensity = Number(keyIntensityInput.value);
+      fillLight.intensity = Number(fillIntensityInput.value);
+      renderer.toneMappingExposure = Number(exposureInput.value);
+      scene.background.set(backgroundColorInput.value);
+
+      document.getElementById("ambientIntensityValue").textContent =
+        ambientLight.intensity.toFixed(1);
+      document.getElementById("keyIntensityValue").textContent =
+        keyLight.intensity.toFixed(1);
+      document.getElementById("fillIntensityValue").textContent =
+        fillLight.intensity.toFixed(1);
+      document.getElementById("exposureValue").textContent =
+        renderer.toneMappingExposure.toFixed(2);
+    }
+
+    [
+      ambientIntensityInput, keyIntensityInput, fillIntensityInput,
+      exposureInput, backgroundColorInput
+    ].forEach((input) => input.addEventListener("input", updateLighting));
+
+    document.getElementById("resetLighting").addEventListener("click", () => {
+      ambientIntensityInput.value = 0.35;
+      keyIntensityInput.value = 0.5;
+      fillIntensityInput.value = 0.25;
+      exposureInput.value = 1;
+      backgroundColorInput.value = "#ffffff";
+      hdriIntensityInput.value = 1;
+      hdriRotationInput.value = 0;
+      shadowsEnabledInput.checked = true;
+      shadowSoftnessInput.value = 4;
+      shadowOpacityInput.value = 0.25;
+      shadowDirectionInput.value = 45;
+      shadowElevationInput.value = 55;
+      updateShadowLightDirection();
+      updateLighting();
+      updateHdriPresentation();
+      applyShadowSettings();
+    });
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enableRotate = true;
+    controls.rotateSpeed = 1;
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = THREE.MathUtils.degToRad(5);
+    controls.maxPolarAngle = THREE.MathUtils.degToRad(175);
+    controls.target.set(0, 0, 0);
+
+    function clampNumber(input, min, max, fallback) {
+      const value = Number(input.value);
+      return Number.isFinite(value) ? THREE.MathUtils.clamp(value, min, max) : fallback;
+    }
+
+    function applyOrbitSettings() {
+      controls.enabled = navigationEnabledInput.checked;
+
+      const horizontalMin = clampNumber(horizontalMinInput, -360, 360, -180);
+      const horizontalMax = clampNumber(horizontalMaxInput, -360, 360, 180);
+      const verticalMin = clampNumber(verticalMinInput, 1, 179, 5);
+      const verticalMax = clampNumber(verticalMaxInput, 1, 179, 175);
+
+      horizontalMinInput.value = horizontalMin;
+      horizontalMaxInput.value = horizontalMax;
+      verticalMinInput.value = verticalMin;
+      verticalMaxInput.value = verticalMax;
+
+      if (horizontalOrbitInput.checked && horizontalMin <= horizontalMax) {
+        controls.minAzimuthAngle = THREE.MathUtils.degToRad(horizontalMin);
+        controls.maxAzimuthAngle = THREE.MathUtils.degToRad(horizontalMax);
+      } else {
+        const azimuth = new THREE.Spherical().setFromVector3(
+          camera.position.clone().sub(controls.target)
+        ).theta;
+        controls.minAzimuthAngle = azimuth;
+        controls.maxAzimuthAngle = azimuth;
+      }
+
+      if (verticalOrbitInput.checked && verticalMin < verticalMax) {
+        controls.minPolarAngle = THREE.MathUtils.degToRad(verticalMin);
+        controls.maxPolarAngle = THREE.MathUtils.degToRad(verticalMax);
+      } else {
+        const polar = new THREE.Spherical().setFromVector3(
+          camera.position.clone().sub(controls.target)
+        ).phi;
+        controls.minPolarAngle = polar;
+        controls.maxPolarAngle = polar;
+      }
+
+      controls.enablePan = panEnabledInput.checked;
+      controls.enableZoom = zoomEnabledInput.checked && !zoomLockedInput.checked;
+
+      if (zoomLockedInput.checked) {
+        const currentDistance = camera.position.distanceTo(controls.target);
+        controls.minDistance = currentDistance;
+        controls.maxDistance = currentDistance;
+        zoomLimitsSetting.classList.add("disabled-setting");
+      } else {
+        let minDistance = Math.max(0.01, Number(zoomMinInput.value) || 0.5);
+        let maxDistance = Math.max(minDistance + 0.01, Number(zoomMaxInput.value) || 20);
+        zoomMinInput.value = minDistance;
+        zoomMaxInput.value = maxDistance;
+        controls.minDistance = minDistance;
+        controls.maxDistance = maxDistance;
+        zoomLimitsSetting.classList.toggle("disabled-setting", !zoomEnabledInput.checked);
+      }
+
+      controls.update();
+    }
+
+    [
+      navigationEnabledInput, panEnabledInput, horizontalOrbitInput,
+      verticalOrbitInput, horizontalMinInput, horizontalMaxInput,
+      verticalMinInput, verticalMaxInput, zoomEnabledInput,
+      zoomLockedInput, zoomMinInput, zoomMaxInput
+    ].forEach((input) => {
+      input.addEventListener("change", applyOrbitSettings);
+    });
+
+    rotationSpeedInput.addEventListener("input", () => {
+      controls.rotateSpeed = Number(rotationSpeedInput.value);
+      rotationSpeedValue.textContent =
+        Number(rotationSpeedInput.value).toFixed(1) + "×";
+    });
+
+
+    const loader = new GLTFLoader();
+
+    // Material editor: each detected material can be edited independently.
+    const materialSelect = document.getElementById("materialSelect");
+    const materialInfo = document.getElementById("materialInfo");
+    const materialStatus = document.getElementById("materialStatus");
+    const materialColor = document.getElementById("materialColor");
+    const materialColorMode = document.getElementById("materialColorMode");
+    const materialRoughness = document.getElementById("materialRoughness");
+    const materialMetalness = document.getElementById("materialMetalness");
+    const materialReflectivity = document.getElementById("materialReflectivity");
+    const materialSpecular = document.getElementById("materialSpecular");
+    const materialOpacity = document.getElementById("materialOpacity");
+    const materialTransparent = document.getElementById("materialTransparent");
+    const materialAlphaTest = document.getElementById("materialAlphaTest");
+    const materialGlow = document.getElementById("materialGlow");
+    const materialEmissiveColor = document.getElementById("materialEmissiveColor");
+    const materialOpacityMapInput = document.getElementById("materialOpacityMap");
+    const materialDoubleSided = document.getElementById("materialDoubleSided");
+    const materialTextureInput = document.getElementById("materialTexture");
+    const materialTilingU = document.getElementById("materialTilingU");
+    const materialTilingV = document.getElementById("materialTilingV");
+
+    let materialEntries = [];
+    let selectedMaterialEntry = null;
+    let selectedTextureURL = null;
+
+    const materialControlIds = [
+      ["materialRoughness", "materialRoughnessValue", 2],
+      ["materialMetalness", "materialMetalnessValue", 2],
+      ["materialReflectivity", "materialReflectivityValue", 2],
+      ["materialSpecular", "materialSpecularValue", 2],
+      ["materialOpacity", "materialOpacityValue", 2],
+      ["materialAlphaTest", "materialAlphaTestValue", 2],
+      ["materialGlow", "materialGlowValue", 2],
+      ["materialTilingU", "materialTilingUValue", 1],
+      ["materialTilingV", "materialTilingVValue", 1]
+    ];
+
+    function materialHexColor(color) {
+      return "#" + color.getHexString();
+    }
+
+    function scanModelMaterials(model) {
+      materialEntries = [];
+      selectedMaterialEntry = null;
+      materialSelect.innerHTML = "";
+
+      const entryByMaterial = new Map();
+      model.traverse((object) => {
+        if (!object.isMesh || !object.material) return;
+        const slots = Array.isArray(object.material) ? object.material : [object.material];
+
+        slots.forEach((material, slotIndex) => {
+          if (!material) return;
+          let entry = entryByMaterial.get(material.uuid);
+          if (!entry) {
+            const displayName = material.name || ("Material " + (materialEntries.length + 1));
+            entry = {
+              id: materialEntries.length,
+              name: displayName,
+              material,
+              originalMaterial: material.clone(),
+              baseColorTexture: material.map || null,
+              targets: [],
+              textureObjectURL: null
+            };
+            entryByMaterial.set(material.uuid, entry);
+            materialEntries.push(entry);
+          }
+          entry.targets.push({ mesh: object, slotIndex, isArray: Array.isArray(object.material) });
+        });
+      });
+
+      if (!materialEntries.length) {
+        materialSelect.disabled = true;
+        materialSelect.innerHTML = '<option value="">No materials found</option>';
+        materialInfo.textContent = "This model does not contain editable material slots.";
+        return;
+      }
+
+      materialEntries.forEach((entry) => {
+        const option = document.createElement("option");
+        option.value = String(entry.id);
+        option.textContent = entry.name + " (" + entry.targets.length + " assignment" + (entry.targets.length === 1 ? "" : "s") + ")";
+        materialSelect.appendChild(option);
+      });
+
+      materialSelect.disabled = false;
+      materialInfo.textContent = materialEntries.length + " unique material slot(s) detected. Select one to edit.";
+      materialSelect.value = "0";
+      selectMaterialEntry(materialEntries[0]);
+    }
+
+    function assignMaterialToEntry(entry, material) {
+      entry.targets.forEach(({ mesh, slotIndex, isArray }) => {
+        if (isArray) {
+          const slots = mesh.material.slice();
+          slots[slotIndex] = material;
+          mesh.material = slots;
+        } else {
+          mesh.material = material;
+        }
+      });
+    }
+
+    function readMaterialIntoControls(entry) {
+      const mat = entry.material;
+      const color = mat.color ? mat.color : new THREE.Color(0xffffff);
+      materialColor.value = materialHexColor(color);
+      materialColorMode.value = "solid";
+      materialRoughness.value = mat.roughness ?? 0.5;
+      materialMetalness.value = mat.metalness ?? 0;
+      materialReflectivity.value = mat.reflectivity ?? 0.5;
+      materialSpecular.value = mat.specularIntensity ?? 0.5;
+      materialOpacity.value = mat.opacity ?? 1;
+      materialTransparent.checked = !!mat.transparent;
+      materialAlphaTest.value = mat.alphaTest ?? 0;
+      materialGlow.value = mat.emissiveIntensity ?? 0;
+      materialEmissiveColor.value = mat.emissive ? materialHexColor(mat.emissive) : "#000000";
+      materialDoubleSided.checked = mat.side === THREE.DoubleSide;
+      const map = mat.map;
+      materialTilingU.value = map ? map.repeat.x : 1;
+      materialTilingV.value = map ? map.repeat.y : 1;
+      updateMaterialValueLabels();
+    }
+
+    function selectMaterialEntry(entry) {
+      selectedMaterialEntry = entry;
+      readMaterialIntoControls(entry);
+      materialStatus.textContent = "Editing: " + entry.name + " — " + entry.targets.length + " assignment(s).";
+    }
+
+    function updateMaterialValueLabels() {
+      materialControlIds.forEach(([inputId, outputId, digits]) => {
+        const range = document.getElementById(inputId);
+        const value = Number(range.value);
+        document.getElementById(outputId).textContent = value.toFixed(digits);
+        const manual = document.getElementById(inputId + "Manual");
+        if (manual && document.activeElement !== manual) {
+          manual.value = value.toFixed(digits);
+        }
+      });
+    }
+
+    // Safely promote imported GLTF materials without Material.copy().
+    // Some imported materials can lack internal Vector2 fields expected by
+    // MeshPhysicalMaterial.copy(), which otherwise throws inside Three.js.
+    function createPhysicalMaterialFrom(source) {
+      const physical = new THREE.MeshPhysicalMaterial({
+        color: source.color ? source.color.clone() : new THREE.Color(0xffffff),
+        roughness: Number.isFinite(source.roughness) ? source.roughness : 0.6,
+        metalness: Number.isFinite(source.metalness) ? source.metalness : 0,
+        side: source.side ?? THREE.FrontSide
+      });
+
+      const textureProperties = [
+        "map", "alphaMap", "aoMap", "lightMap", "emissiveMap",
+        "bumpMap", "normalMap", "displacementMap", "roughnessMap",
+        "metalnessMap", "envMap"
+      ];
+      textureProperties.forEach((key) => {
+        if (source[key] !== undefined) physical[key] = source[key];
+      });
+
+      if (source.emissive) physical.emissive.copy(source.emissive);
+      if (Number.isFinite(source.emissiveIntensity)) physical.emissiveIntensity = source.emissiveIntensity;
+      if (Number.isFinite(source.opacity)) physical.opacity = source.opacity;
+      if (Number.isFinite(source.alphaTest)) physical.alphaTest = source.alphaTest;
+      if (Number.isFinite(source.envMapIntensity)) physical.envMapIntensity = source.envMapIntensity;
+      if (Number.isFinite(source.ior)) physical.ior = source.ior;
+      if (Number.isFinite(source.reflectivity)) physical.reflectivity = source.reflectivity;
+      if (source.normalScale && Number.isFinite(source.normalScale.x) && Number.isFinite(source.normalScale.y)) {
+        physical.normalScale.set(source.normalScale.x, source.normalScale.y);
+      }
+      if (source.bumpScale !== undefined) physical.bumpScale = source.bumpScale;
+      if (source.displacementScale !== undefined) physical.displacementScale = source.displacementScale;
+      if (source.displacementBias !== undefined) physical.displacementBias = source.displacementBias;
+      if (source.aoMapIntensity !== undefined) physical.aoMapIntensity = source.aoMapIntensity;
+      if (source.lightMapIntensity !== undefined) physical.lightMapIntensity = source.lightMapIntensity;
+      if (source.wireframe !== undefined) physical.wireframe = source.wireframe;
+      physical.name = source.name || "";
+      physical.transparent = !!source.transparent;
+      physical.alphaToCoverage = !!source.alphaToCoverage;
+      physical.depthWrite = source.depthWrite !== undefined ? source.depthWrite : true;
+      physical.depthTest = source.depthTest !== undefined ? source.depthTest : true;
+      physical.visible = source.visible !== undefined ? source.visible : true;
+      physical.vertexColors = !!source.vertexColors;
+      physical.toneMapped = source.toneMapped !== undefined ? source.toneMapped : true;
+      physical.needsUpdate = true;
+      return physical;
+    }
+
+    function applyMaterialControls() {
+      if (!selectedMaterialEntry) {
+        materialStatus.textContent = "Pick a model material first.";
+        return;
+      }
+
+      const entry = selectedMaterialEntry;
+      const mat = entry.material;
+
+      // Keep the original live material object for the core PBR controls.
+      if (materialColorMode.value === "solid") {
+        if (mat.map) entry.baseColorTexture = mat.map;
+        mat.map = null;
+      } else {
+        mat.map = entry.baseColorTexture || null;
+      }
+
+      if (mat.color) mat.color.set(materialColor.value);
+      if ("roughness" in mat) mat.roughness = Number(materialRoughness.value);
+      if ("metalness" in mat) mat.metalness = Number(materialMetalness.value);
+
+      // Upgrade only when reflectivity or specular controls need it.
+      const needsPhysical = Number(materialReflectivity.value) !== 0.5 ||
+        Number(materialSpecular.value) !== 0.5;
+      let liveMat = mat;
+      if (needsPhysical && !mat.isMeshPhysicalMaterial) {
+        liveMat = createPhysicalMaterialFrom(mat);
+        liveMat.name = entry.name;
+        entry.material = liveMat;
+        assignMaterialToEntry(entry, liveMat);
+      }
+
+      if (liveMat.isMeshPhysicalMaterial) {
+        liveMat.reflectivity = Number(materialReflectivity.value);
+        liveMat.specularIntensity = Number(materialSpecular.value);
+      }
+
+      liveMat.opacity = Number(materialOpacity.value);
+      liveMat.alphaTest = Number(materialAlphaTest.value);
+      liveMat.transparent = materialTransparent.checked ||
+        liveMat.opacity < 0.999 || !!liveMat.alphaMap;
+      if (liveMat.emissive) liveMat.emissive.set(materialEmissiveColor.value);
+      if ("emissiveIntensity" in liveMat) {
+        liveMat.emissiveIntensity = Number(materialGlow.value);
+      }
+      liveMat.side = materialDoubleSided.checked ? THREE.DoubleSide : THREE.FrontSide;
+      liveMat.shadowSide = materialDoubleSided.checked ? THREE.DoubleSide : null;
+      liveMat.depthWrite = !liveMat.transparent;
+
+      const repeatU = Number(materialTilingU.value);
+      const repeatV = Number(materialTilingV.value);
+      [
+        liveMat.map, liveMat.alphaMap, liveMat.normalMap, liveMat.roughnessMap,
+        liveMat.metalnessMap, liveMat.aoMap, liveMat.emissiveMap,
+        liveMat.bumpMap, liveMat.displacementMap
+      ].forEach((texture) => {
+        if (!texture) return;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeatU, repeatV);
+        texture.needsUpdate = true;
+      });
+
+      liveMat.needsUpdate = true;
+      assignMaterialToEntry(entry, liveMat);
+      updateMaterialValueLabels();
+      renderer.render(scene, camera);
+
+      materialStatus.textContent =
+        "Applied: " + entry.name + " — " + entry.targets.length +
+        " assignment(s). Colour " + materialColor.value +
+        ", roughness " + Number(materialRoughness.value).toFixed(2) +
+        ", metalness " + Number(materialMetalness.value).toFixed(2) + ".";
+    }
+
+    materialSelect.addEventListener("change", () => {
+      const entry = materialEntries[Number(materialSelect.value)];
+      if (entry) selectMaterialEntry(entry);
+    });
+
+    [
+      materialColor, materialColorMode, materialEmissiveColor,
+      materialDoubleSided, materialTransparent
+    ].forEach((input) => {
+      input.addEventListener("input", applyMaterialControls);
+      input.addEventListener("change", applyMaterialControls);
+    });
+
+    // Keep range sliders and numeric fields linked. Numeric fields commit on
+    // change/blur (not every keystroke), so typing decimals such as 0.25 is
+    // possible without the field being reset after the first character.
+    materialControlIds.forEach(([rangeId, outputId, digits]) => {
+      const range = document.getElementById(rangeId);
+      const output = document.getElementById(outputId);
+      const manual = document.getElementById(rangeId + "Manual");
+      if (!range || !manual) return;
+
+      const syncFromRange = () => {
+        const value = Number(range.value);
+        manual.value = value.toFixed(digits);
+        if (output) output.textContent = value.toFixed(digits);
+      };
+
+      const commitManualValue = () => {
+        if (manual.value.trim() === "" || !Number.isFinite(Number(manual.value))) {
+          syncFromRange();
+          return;
+        }
+        const min = Number(range.min);
+        const max = Number(range.max);
+        const step = Number(range.step) || 0.01;
+        let value = THREE.MathUtils.clamp(Number(manual.value), min, max);
+        value = Math.round((value - min) / step) * step + min;
+        value = Number(value.toFixed(4));
+        range.value = String(value);
+        manual.value = value.toFixed(digits);
+        if (output) output.textContent = value.toFixed(digits);
+        applyMaterialControls();
+      };
+
+      // Range movement updates the numeric field continuously.
+      range.addEventListener("input", () => {
+        syncFromRange();
+        applyMaterialControls();
+      });
+
+      // Manual value is committed only after the user finishes typing.
+      manual.addEventListener("change", commitManualValue);
+      manual.addEventListener("blur", commitManualValue);
+      manual.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commitManualValue();
+          manual.blur();
+        }
+      });
+
+      syncFromRange();
+    });
+
+    materialTextureInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !selectedMaterialEntry) return;
+      if (selectedMaterialEntry.textureObjectURL) URL.revokeObjectURL(selectedMaterialEntry.textureObjectURL);
+      const objectURL = URL.createObjectURL(file);
+      selectedMaterialEntry.textureObjectURL = objectURL;
+
+      new THREE.TextureLoader().load(
+        objectURL,
+        (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          improveTextureSampling(texture);
+          texture.wrapS = THREE.RepeatWrapping;
+          texture.wrapT = THREE.RepeatWrapping;
+          texture.repeat.set(Number(materialTilingU.value), Number(materialTilingV.value));
+          const entry = selectedMaterialEntry;
+          const previous = entry.material;
+          const mat = previous.isMeshPhysicalMaterial ? previous : createPhysicalMaterialFrom(previous);
+          mat.map = texture;
+          entry.baseColorTexture = texture;
+          materialColorMode.value = "tint";
+          mat.color.set("#ffffff");
+          mat.needsUpdate = true;
+          entry.material = mat;
+          assignMaterialToEntry(entry, mat);
+          materialColor.value = "#ffffff";
+          materialStatus.textContent = "Texture applied: " + file.name;
+        },
+        undefined,
+        (error) => {
+          console.error(error);
+          materialStatus.textContent = "Could not load this image texture.";
+        }
+      );
+    });
+
+    materialOpacityMapInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !selectedMaterialEntry) return;
+      const entry = selectedMaterialEntry;
+      const objectURL = URL.createObjectURL(file);
+      new THREE.TextureLoader().load(objectURL, (texture) => {
+        texture.colorSpace = THREE.NoColorSpace;
+        improveTextureSampling(texture);
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(Number(materialTilingU.value), Number(materialTilingV.value));
+
+        const oldMat = entry.material;
+        const mat = oldMat.isMeshPhysicalMaterial
+          ? oldMat
+          : createPhysicalMaterialFrom(oldMat);
+        if (mat.alphaMap && mat.alphaMap !== texture) mat.alphaMap.dispose();
+        mat.alphaMap = texture;
+        mat.transparent = true;
+        mat.depthWrite = false;
+        mat.needsUpdate = true;
+        if (mat !== oldMat) {
+          entry.material = mat;
+          assignMaterialToEntry(entry, mat);
+        }
+        materialTransparent.checked = true;
+        materialStatus.textContent = "Opacity map applied: " + file.name;
+        URL.revokeObjectURL(objectURL);
+      }, undefined, (error) => {
+        console.error(error);
+        materialStatus.textContent = "Could not load the opacity map.";
+        URL.revokeObjectURL(objectURL);
+      });
+    });
+
+    document.getElementById("removeMaterialTexture").addEventListener("click", () => {
+      if (!selectedMaterialEntry) return;
+      const mat = selectedMaterialEntry.material;
+      if (mat.map) { mat.map.dispose(); mat.map = null; }
+      if (mat.alphaMap) { mat.alphaMap.dispose(); mat.alphaMap = null; }
+      mat.needsUpdate = true;
+      materialTextureInput.value = "";
+      materialOpacityMapInput.value = "";
+      materialStatus.textContent = "Base-colour and opacity textures removed from " + selectedMaterialEntry.name + ".";
+    });
+
+    document.getElementById("resetMaterial").addEventListener("click", () => {
+      if (!selectedMaterialEntry) return;
+      const entry = selectedMaterialEntry;
+      const restored = entry.originalMaterial.clone();
+      entry.material = restored;
+      entry.baseColorTexture = restored.map || null;
+      materialColorMode.value = restored.map ? "tint" : "solid";
+      assignMaterialToEntry(entry, restored);
+      readMaterialIntoControls(entry);
+      materialTextureInput.value = "";
+      materialOpacityMapInput.value = "";
+      materialStatus.textContent = "Original material restored for " + entry.name + ".";
+    });
+
+    const eyedropperButton = document.getElementById("eyedropperButton");
+    const pickStatus = document.getElementById("pickStatus");
+    let eyedropperActive = false;
+    const materialRaycaster = new THREE.Raycaster();
+    const materialPointer = new THREE.Vector2();
+    let pointerDownPosition = null;
+
+    eyedropperButton.addEventListener("click", () => {
+      eyedropperActive = !eyedropperActive;
+      eyedropperButton.classList.toggle("active", eyedropperActive);
+      eyedropperButton.textContent = eyedropperActive ? "Cancel Material Picker" : "◉ Pick Material from Object";
+      pickStatus.textContent = eyedropperActive
+        ? "Picker active — click the required object or surface in the 3D viewer."
+        : "Material picker cancelled.";
+      container.style.cursor = eyedropperActive ? "crosshair" : "grab";
+    });
+
+    renderer.domElement.addEventListener("pointerdown", (event) => {
+      pointerDownPosition = { x: event.clientX, y: event.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointerup", (event) => {
+      if (!eyedropperActive || !pointerDownPosition) return;
+      const moved = Math.hypot(
+        event.clientX - pointerDownPosition.x,
+        event.clientY - pointerDownPosition.y
+      );
+      pointerDownPosition = null;
+      if (moved > 5) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      materialPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      materialPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      materialRaycaster.setFromCamera(materialPointer, camera);
+
+      if (!currentModel) {
+        pickStatus.textContent = "Upload a 3D model before picking a material.";
+        return;
+      }
+      const hits = materialRaycaster.intersectObject(currentModel, true);
+      const hit = hits.find((item) => item.object && item.object.isMesh);
+      if (!hit) {
+        pickStatus.textContent = "No model surface found. Click directly on a visible part of the model.";
+        return;
+      }
+
+      const mesh = hit.object;
+      const materialIndex = hit.face ? hit.face.materialIndex : 0;
+      const clickedMaterial = Array.isArray(mesh.material)
+        ? mesh.material[materialIndex]
+        : mesh.material;
+
+      const entry = materialEntries.find((item) => item.material.uuid === clickedMaterial.uuid);
+      if (entry) {
+        materialSelect.value = String(entry.id);
+        selectMaterialEntry(entry);
+        pickStatus.textContent = "Picked: " + (mesh.name || "Selected object") + " → " + entry.name;
+        eyedropperActive = false;
+        eyedropperButton.classList.remove("active");
+        eyedropperButton.textContent = "◉ Pick Material from Object";
+        container.style.cursor = "grab";
+      } else {
+        pickStatus.textContent = "The clicked object's material could not be matched to an editable material slot.";
+      }
+    });
+
+    let currentModel = null;
+    let initialCameraPosition = new THREE.Vector3(4, 3, 5);
+    let initialTarget = new THREE.Vector3(0, 0, 0);
+
+    function frameModel(model) {
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      model.position.sub(center);
+
+      model.traverse((object) => {
+        if (object.isMesh) {
+          // Each product component casts shadows and receives shadows from
+          // neighbouring components, creating self-shadowing/contact cues.
+          object.castShadow = true;
+          object.receiveShadow = true;
+          const mats = Array.isArray(object.material) ? object.material : [object.material];
+          mats.forEach((mat) => {
+            if (mat && mat.side === THREE.DoubleSide) mat.shadowSide = THREE.DoubleSide;
+          });
+          if (object.geometry) object.geometry.computeBoundingSphere();
+        }
+      });
+
+      createFloorShadowCatcher(model, size);
+
+      const maxDimension = Math.max(size.x, size.y, size.z);
+      const distance = maxDimension * 2.4;
+
+      camera.position.set(
+        distance,
+        distance * 0.65,
+        distance
+      );
+
+      camera.near = Math.max(maxDimension / 1000, 0.01);
+      camera.far = maxDimension * 100;
+      camera.updateProjectionMatrix();
+
+      controls.target.set(0, 0, 0);
+      applyOrbitSettings();
+
+      // Store the framed camera position for the Reset View button.
+      initialCameraPosition.copy(camera.position);
+      initialTarget.set(0, 0, 0);
+    }
+
+    document.getElementById("modelInput").addEventListener(
+      "change",
+      (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (currentModel) {
+          scene.remove(currentModel);
+          currentModel = null;
+        }
+
+        status.textContent = "Loading model...";
+
+        const objectURL = URL.createObjectURL(file);
+
+        loader.load(
+          objectURL,
+          (gltf) => {
+            currentModel = gltf.scene;
+            scene.add(currentModel);
+
+            configureModelTextureQuality(currentModel);
+            scanModelMaterials(currentModel);
+            frameModel(currentModel);
+
+            status.textContent = "Model loaded: " + file.name;
+            URL.revokeObjectURL(objectURL);
+          },
+          undefined,
+          (error) => {
+            console.error(error);
+            status.textContent = "Could not load model. Check the file.";
+            URL.revokeObjectURL(objectURL);
+          }
+        );
+      }
+    );
+
+    document.getElementById("resetCamera").addEventListener(
+      "click",
+      () => {
+        camera.position.copy(initialCameraPosition);
+        controls.target.copy(initialTarget);
+        applyOrbitSettings();
+      }
+    );
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+
+</body>
+</html>
